@@ -20,6 +20,7 @@ Requires Node.js 22 or another version supported by the upstream Vite/Svelte too
 
 ```bash
 npm ci
+npm run dev   # optional live preview
 npm run check
 npm run build
 ```
