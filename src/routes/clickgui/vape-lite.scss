@@ -1,0 +1,405 @@
+/* Vape-inspired ClickGUI skin. Presentation-only; LiquidBounce state and settings stay native. */
+@property --vape-rainbow-hue {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 0deg;
+}
+
+@keyframes vape-rainbow-cycle {
+  from { --vape-rainbow-hue: 0deg; }
+  to { --vape-rainbow-hue: 360deg; }
+}
+
+.clickgui {
+  --vape-bg: #141414;
+  --vape-window: #1a191a;
+  --vape-pressed: #1f1e1f;
+  --vape-secondary: #252426;
+  --vape-border: #363536;
+  --vape-text: #d1d1d1;
+  --vape-muted: #7a7a7a;
+  --vape-accent: #058669;
+  --vape-accent-active: #06a17e;
+
+  --clickgui-base-color: var(--vape-bg);
+  --clickgui-text-color: var(--vape-text);
+  --clickgui-text-dimmed-color: var(--vape-muted);
+  --clickgui-grid-color: transparent;
+  --clickgui-description-background-color: var(--vape-window);
+  --clickgui-description-shadow-color: transparent;
+  --clickgui-description-arrow-color: var(--vape-window);
+  --clickgui-overlay-background-color: rgba(0, 0, 0, .48);
+  --clickgui-panel-shadow-color: transparent;
+  --clickgui-panel-header-background-color: var(--vape-window);
+  --clickgui-panel-header-border-color: var(--vape-border);
+  --clickgui-panel-body-background-color: var(--vape-window);
+  --clickgui-panel-toggle-icon-color: var(--vape-muted);
+  --clickgui-module-hover-background-color: var(--vape-secondary);
+  --clickgui-module-highlight-color: var(--vape-accent-active);
+  --clickgui-module-enabled-color: var(--vape-accent-active);
+  --clickgui-module-settings-background-color: var(--vape-pressed);
+  --clickgui-module-settings-border-color: var(--vape-border);
+  --clickgui-search-background-color: var(--vape-window);
+  --clickgui-search-shadow-color: transparent;
+  --clickgui-search-border-color: var(--vape-border);
+  --clickgui-search-enabled-color: var(--vape-accent-active);
+  --clickgui-search-alias-color: var(--vape-muted);
+  --clickgui-search-hint-color: var(--vape-muted);
+  --clickgui-tabs-background-color: var(--vape-window);
+  --clickgui-tabs-shadow-color: transparent;
+  --clickgui-tab-hover-background-color: var(--vape-secondary);
+  --clickgui-tab-active-background-color: var(--vape-pressed);
+  --clickgui-tab-active-border-color: var(--vape-accent);
+  --clickgui-input-background-color: var(--vape-bg);
+  --clickgui-input-border-color: var(--vape-border);
+  --clickgui-button-background-color: var(--vape-accent);
+  --clickgui-button-hover-background-color: var(--vape-accent-active);
+  --clickgui-setting-group-border-color: var(--vape-border);
+  --clickgui-dropdown-trigger-background-color: var(--vape-secondary);
+  --clickgui-dropdown-background-color: var(--vape-window);
+  --clickgui-dropdown-border-color: var(--vape-border);
+  --clickgui-dropdown-option-color: var(--vape-muted);
+  --clickgui-dropdown-option-hover-color: var(--vape-text);
+  --clickgui-dropdown-option-selected-color: var(--vape-accent-active);
+  --clickgui-selection-chip-background-color: var(--vape-secondary);
+  --clickgui-selection-chip-color: var(--vape-text);
+  --clickgui-selection-chip-selected-background-color: var(--vape-pressed);
+  --clickgui-selection-chip-selected-color: var(--vape-accent-active);
+  --clickgui-switch-track-color: #484648;
+  --clickgui-switch-thumb-color: #b8b8b8;
+  --clickgui-switch-track-active-color: #174d40;
+  --clickgui-switch-thumb-active-color: var(--vape-accent-active);
+  --clickgui-slider-track-color: var(--vape-border);
+  --clickgui-slider-handle-color: var(--vape-accent-active);
+  --clickgui-slider-fill-color: var(--vape-accent);
+  --clickgui-color-picker-border-color: var(--vape-border);
+  --clickgui-curve-accent-color: var(--vape-accent-active);
+  --clickgui-curve-grid-color: var(--vape-border);
+  --clickgui-curve-axis-color: var(--vape-muted);
+  color: var(--vape-text);
+}
+
+/* Window shell */
+.clickgui .panel {
+  width: 250px;
+  min-width: 185px;
+  min-height: 34px;
+  overflow: hidden;
+  border: 1px solid var(--vape-border);
+  border-radius: 2px;
+  background: var(--vape-window);
+  box-shadow: none;
+  will-change: auto;
+}
+
+.clickgui .panel .title {
+  min-height: 32px;
+  padding: 6px 9px;
+  column-gap: 8px;
+  border-bottom: 1px solid var(--vape-border);
+  background: var(--vape-window);
+  cursor: grab;
+}
+
+.clickgui .panel .title:active { cursor: grabbing; }
+.clickgui .panel .title .icon { width: 13px; height: 13px; object-fit: contain; }
+.clickgui .panel .title .category {
+  color: var(--vape-text);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .15px;
+}
+.clickgui .panel .expand-toggle { padding: 2px; }
+.clickgui .panel .expand-toggle .icon::before,
+.clickgui .panel .expand-toggle .icon::after { transition: none; }
+
+.clickgui .panel .modules {
+  background: var(--vape-window);
+  scroll-behavior: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--vape-border) transparent;
+  transition: none;
+}
+.clickgui .panel .modules::-webkit-scrollbar { width: 5px; }
+.clickgui .panel .modules::-webkit-scrollbar-thumb {
+  border-radius: 0;
+  background: var(--vape-border);
+}
+.clickgui .panel .modules.expanded { max-height: 545px; }
+
+/* Compact module rows */
+.clickgui .module .name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 27px;
+  padding: 5px 7px;
+  border-bottom: 1px solid rgba(54, 53, 54, .55);
+  color: var(--vape-muted);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+  text-align: left;
+  transition: none;
+}
+.clickgui .module .name:hover {
+  background: var(--vape-secondary);
+  color: var(--vape-text);
+}
+.clickgui .module .name.enabled { color: var(--vape-accent-active); }
+.clickgui .module .name.highlight::before {
+  inset: 1px;
+  width: auto;
+  height: auto;
+  border: 1px solid var(--vape-accent-active);
+  pointer-events: none;
+}
+.clickgui .module-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.clickgui .module-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+}
+.clickgui .module .bind-key {
+  min-width: 18px;
+  height: 17px;
+  padding: 0 4px;
+  border: 1px solid var(--vape-border);
+  border-radius: 2px;
+  background: var(--vape-bg);
+  color: var(--vape-muted);
+  font: 500 9px/15px "Inter", sans-serif;
+  text-align: center;
+  cursor: pointer;
+}
+.clickgui .module .bind-key:hover,
+.clickgui .module .bind-key:focus-visible {
+  border-color: var(--vape-accent);
+  color: var(--vape-text);
+  outline: none;
+}
+.clickgui .module .expand-arrow {
+  position: static;
+  width: 15px;
+  height: 17px;
+  color: var(--vape-muted);
+  font-size: 16px;
+  line-height: 12px;
+}
+.clickgui .module .expand-arrow:hover { color: var(--vape-text); }
+.clickgui .module .expand-arrow-icon { display: none; }
+
+.clickgui .module .settings {
+  padding: 3px 8px 5px;
+  border-left: 2px solid var(--vape-border);
+  background: var(--vape-pressed);
+}
+.clickgui .module .settings > [data-setting-name] {
+  border-bottom: 1px solid rgba(54, 53, 54, .42);
+}
+.clickgui .module .settings > [data-setting-name]:last-child { border-bottom: 0; }
+.clickgui .module .settings .setting,
+.clickgui .module .settings .name { font-size: 11px; }
+.clickgui .module .settings .setting { padding-top: 5px; padding-bottom: 5px; }
+
+/* Setting controls retain their native Svelte components and event handlers. */
+.clickgui .switch-container { gap: 0; }
+.clickgui .switch-container .name {
+  margin-left: 7px;
+  color: var(--vape-text);
+  font-size: 11px;
+}
+.clickgui .switch .slider {
+  height: 8px;
+  border-radius: 0;
+  background: #484648;
+  transition: none;
+}
+.clickgui .switch .slider::before {
+  width: 10px;
+  height: 10px;
+  top: -1px;
+  border-radius: 1px;
+  background: #b8b8b8;
+  transition: none;
+}
+.clickgui .switch input:checked + .slider { background: #174d40; }
+.clickgui .switch input:checked + .slider::before {
+  transform: translateX(12px);
+  background: var(--vape-accent-active);
+}
+
+.clickgui .dropdown .head {
+  min-height: 25px;
+  padding: 4px 7px;
+  border: 1px solid var(--vape-border);
+  border-radius: 2px;
+  background: var(--vape-secondary);
+}
+.clickgui .dropdown.expanded .head { border-radius: 2px; }
+.clickgui .dropdown .options {
+  padding: 4px 7px;
+  border: 1px solid var(--vape-border);
+  border-radius: 0;
+  background: var(--vape-window);
+  box-shadow: none;
+}
+.clickgui .dropdown .option { padding: 4px 0; font-size: 11px; }
+
+.clickgui input:not([type="checkbox"]):not([type="range"]),
+.clickgui textarea {
+  border: 1px solid var(--vape-border);
+  border-radius: 2px;
+  background: var(--vape-bg);
+  color: var(--vape-text);
+  font: 11px "Inter", sans-serif;
+}
+.clickgui button { font-family: "Inter", sans-serif; }
+.clickgui button:focus-visible,
+.clickgui input:focus-visible,
+.clickgui select:focus-visible {
+  outline: 1px solid var(--vape-accent-active);
+  outline-offset: 1px;
+}
+
+/* Sliders: a narrow square-ended track; ordinary handles stay circular. */
+.clickgui .noUi-target {
+  height: 2px;
+  margin: 9px 0 8px;
+  border: 0;
+  border-radius: 0;
+  background: var(--vape-border);
+  box-shadow: none;
+}
+.clickgui .noUi-connect { background: var(--vape-accent); }
+.clickgui .noUi-handle {
+  top: -3px;
+  right: -4px;
+  width: 8px !important;
+  height: 8px !important;
+  padding: 0;
+  transform: none !important;
+  border: 0;
+  border-radius: 50%;
+  background: var(--vape-accent-active);
+  box-shadow: none;
+  cursor: grab;
+}
+.clickgui .noUi-handle::before,
+.clickgui .noUi-handle::after { display: none; }
+
+/* Range handles: the visible triangle tip sits on the value coordinate.
+   8px base with 8px height gives equal sloping sides longer than the base. */
+.clickgui .noUi-target:has(.noUi-handle-upper) .noUi-handle-lower {
+  right: -8px;
+  border-radius: 0;
+  background: var(--vape-accent-active);
+  clip-path: polygon(0 0, 0 100%, 100% 50%);
+}
+.clickgui .noUi-target:has(.noUi-handle-upper) .noUi-handle-upper {
+  right: 0;
+  border-radius: 0;
+  background: var(--vape-accent-active);
+  clip-path: polygon(100% 0, 100% 100%, 0 50%);
+}
+
+/* Independent inline colour pickers and their swatches. */
+.clickgui .color-pickr-button {
+  width: 22px;
+  min-width: 22px;
+  height: 16px;
+  border: 1px solid var(--vape-border) !important;
+  border-radius: 2px;
+  cursor: pointer;
+}
+.clickgui .color-pickr-button:focus { outline: 1px solid var(--vape-accent-active) !important; }
+.clickgui .pcr-app { box-shadow: none; }
+.clickgui .pcr-selection .pcr-color-palette { border-radius: 0; }
+
+/* Global search remains independent of the category windows. */
+.clickgui .search {
+  top: 34px;
+  width: min(420px, calc(100vw - 32px));
+  border: 1px solid var(--vape-border);
+  border-radius: 2px;
+  background: var(--vape-window);
+  box-shadow: none;
+  transition: none;
+}
+.clickgui .search.has-results { border-radius: 2px; }
+.clickgui .search .search-input {
+  padding: 8px 10px;
+  color: var(--vape-text);
+  font-size: 12px;
+}
+.clickgui .search .results {
+  max-height: 230px;
+  padding: 3px 9px;
+  border-top: 1px solid var(--vape-border);
+}
+.clickgui .search .result {
+  grid-template-columns: minmax(0, 1fr) max-content;
+  gap: 4px;
+  padding: 6px 0;
+  font-size: 11px;
+  transition: none;
+}
+.clickgui .search .result.selected { padding-left: 5px; background: var(--vape-secondary); }
+.clickgui .search .result:hover::after { font-size: 9px; }
+.clickgui .search .placeholder { padding: 8px 0; font-size: 11px; }
+
+/* Compact utility components and tooltip surfaces. */
+.clickgui .description,
+.clickgui .tooltip {
+  border: 1px solid var(--vape-border);
+  border-radius: 2px;
+  background: var(--vape-window);
+  box-shadow: none;
+  color: var(--vape-text);
+  font-size: 10px;
+}
+.clickgui .resize-grip {
+  position: absolute;
+  right: 1px;
+  bottom: 1px;
+  z-index: 5;
+  width: 11px;
+  height: 11px;
+  cursor: nwse-resize;
+  opacity: .55;
+  background:
+    linear-gradient(135deg, transparent 0 45%, var(--vape-muted) 46% 53%, transparent 54%),
+    linear-gradient(135deg, transparent 0 67%, var(--vape-muted) 68% 75%, transparent 76%);
+}
+.clickgui .panel.resized-height { display: flex; flex-direction: column; }
+.clickgui .panel.resized-height .modules.expanded {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+}
+
+/* Opt-in rainbow mode only; static accent remains the zero-animation default. */
+.clickgui.rainbow-mode {
+  animation: vape-rainbow-cycle var(--vape-rainbow-duration, 12s) linear infinite;
+  --vape-rainbow-accent: hsl(var(--vape-rainbow-hue) 90% 34%);
+  --clickgui-panel-header-border-color: var(--vape-rainbow-accent);
+  --clickgui-module-highlight-color: var(--vape-rainbow-accent);
+  --clickgui-module-enabled-color: var(--vape-rainbow-accent);
+  --clickgui-module-settings-border-color: var(--vape-rainbow-accent);
+  --clickgui-search-border-color: var(--vape-rainbow-accent);
+  --clickgui-tab-active-border-color: var(--vape-rainbow-accent);
+  --clickgui-button-background-color: var(--vape-rainbow-accent);
+  --clickgui-slider-handle-color: var(--vape-rainbow-accent);
+  --clickgui-slider-fill-color: var(--vape-rainbow-accent);
+  --clickgui-color-picker-border-color: var(--vape-rainbow-accent);
+  --clickgui-curve-accent-color: var(--vape-rainbow-accent);
+  --clickgui-setting-group-border-color: var(--vape-rainbow-accent);
+}
