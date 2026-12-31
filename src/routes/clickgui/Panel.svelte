@@ -1,5 +1,5 @@
 <script lang="ts">
-    import {onMount} from "svelte";
+    import {onDestroy, onMount} from "svelte";
     import type {Module as TModule} from "../../integration/types";
     import {listen} from "../../integration/ws";
     import Module from "./Module.svelte";
@@ -26,8 +26,13 @@
     let expandButtonElement: HTMLElement;
 
     let moving = false;
+    let resizing = false;
     let offsetX = 0;
     let offsetY = 0;
+    let resizeStartX = 0;
+    let resizeStartY = 0;
+    let resizeStartWidth = 250;
+    let resizeStartHeight = 0;
     let isClosing = false;
 
     let scrollPositionSaveTimeout: number | undefined;
@@ -47,6 +52,8 @@
         expanded: boolean;
         scrollTop: number;
         zIndex: number;
+        width?: number;
+        height?: number;
     }
 
     function showFallbackIcon(event: Event) {
@@ -68,15 +75,17 @@
                 left: 20,
                 expanded: false,
                 scrollTop: 0,
-                zIndex: 0
+                zIndex: 0,
+                width: 250,
+                height: 0
             };
         } else {
             const config: PanelConfig = JSON.parse(localStorageItem);
 
             // Migration
-            if (!config.zIndex) {
-                config.zIndex = 0;
-            }
+            if (config.zIndex === undefined) config.zIndex = 0;
+            if (config.width === undefined) config.width = 250;
+            if (config.height === undefined) config.height = 0;
 
             if (config.zIndex > $maxPanelZIndex) {
                 $maxPanelZIndex = config.zIndex;
@@ -109,10 +118,32 @@
         $showGrid = $snappingEnabled && !expandButtonElement.contains(e.target as HTMLElement);
     }
 
+    function onResizeMouseDown(e: MouseEvent) {
+        if (e.button !== 0) return;
+
+        e.preventDefault();
+        e.stopPropagation();
+        resizing = true;
+        resizeStartX = e.clientX;
+        resizeStartY = e.clientY;
+        resizeStartWidth = panelElement.offsetWidth;
+        resizeStartHeight = panelElement.offsetHeight;
+        panelConfig.zIndex = ++$maxPanelZIndex;
+    }
+
     function onMouseMove(e: MouseEvent) {
+        const scale = 2 / $scaleFactor;
+
+        if (resizing) {
+            panelConfig.width = clamp(resizeStartWidth + (e.clientX - resizeStartX) * scale, 185, 800);
+            panelConfig.height = clamp(resizeStartHeight + (e.clientY - resizeStartY) * scale, 100, 900);
+            fixPosition();
+            return;
+        }
+
         if (moving) {
-            const newLeft = (e.clientX * (2 / $scaleFactor) - offsetX);
-            const newTop = (e.clientY * (2 / $scaleFactor) - offsetY);
+            const newLeft = (e.clientX * scale - offsetX);
+            const newTop = (e.clientY * scale - offsetY);
 
             panelConfig.left = snapToGrid(newLeft);
             panelConfig.top = snapToGrid(newTop);
@@ -122,10 +153,11 @@
     }
 
     function onMouseUp() {
-        if (moving) {
+        if (moving || resizing) {
             savePanelConfig();
         }
         moving = false;
+        resizing = false;
         $showGrid = false;
     }
 
@@ -173,7 +205,7 @@
         scrollRestorer.disconnect();
     }
 
-    highlightModuleName.subscribe((name) => {
+    const unsubscribeHighlight = highlightModuleName.subscribe((name) => {
         const highlightModule = modules.find(
             (m) => m.name === name,
         );
@@ -197,8 +229,15 @@
 
     onMount(() => {
         scrollRestorer.observe(contentElement);
-
         return stopRestoringScroll;
+    });
+
+    onDestroy(() => {
+        unsubscribeHighlight();
+        scrollRestorer.disconnect();
+        if (scrollPositionSaveTimeout !== undefined) {
+            clearTimeout(scrollPositionSaveTimeout);
+        }
     });
 
     listen("keyboardKey", (e: KeyboardKeyEvent) => {
@@ -218,7 +257,8 @@
 
 <div
         class="panel"
-        style="left: {panelConfig.left}px; top: {panelConfig.top}px; z-index: {panelConfig.zIndex};"
+        class:resized-height={!!panelConfig.height}
+        style="left: {panelConfig.left}px; top: {panelConfig.top}px; z-index: {panelConfig.zIndex}; width: {panelConfig.width ?? 250}px; height: {panelConfig.height ? panelConfig.height + 'px' : 'auto'};"
         bind:this={panelElement}
         transition:fade|global={{duration: 150}}
         on:outrostart={() => isClosing = true}
@@ -255,12 +295,14 @@
     >
         <div bind:this={contentElement}>
             <slot>
-                {#each modules as {name, enabled, description, aliases} (name)}
-                    <Module {name} {enabled} {description} {aliases}/>
+                {#each modules as {name, enabled, description, aliases, keyBind} (name)}
+                    <Module {name} {enabled} {description} {aliases} {keyBind}/>
                 {/each}
             </slot>
         </div>
     </div>
+    <!-- svelte-ignore a11y-no-static-element-interactions -->
+    <div class="resize-grip" aria-hidden="true" on:mousedown={onResizeMouseDown}></div>
 </div>
 
 <style lang="scss">
