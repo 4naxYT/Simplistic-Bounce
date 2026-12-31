@@ -79,7 +79,7 @@
 
     function formatBind() {
         const bind = bindValue ?? keyBind;
-        if (!bind || bind.boundKey === UNKNOWN_KEY) return "—";
+        if (!bind || bind.boundKey === UNKNOWN_KEY) return " ";
 
         const modifiers = (bind.modifiers ?? []).map(modifier => {
             switch (modifier) {
@@ -93,7 +93,7 @@
 
         const key = bind.boundKey.split(".").pop()?.replaceAll("_", " ").toUpperCase();
         if (key) modifiers.push(key);
-        return modifiers.join("+") || "—";
+        return modifiers.join("+") || " ";
     }
 
     async function focusBindSetting(e: MouseEvent) {
@@ -108,6 +108,7 @@
         await tick();
         const bindRow = moduleNameElement?.parentElement?.querySelector<HTMLElement>('[data-setting-name="Bind"]');
         bindRow?.scrollIntoView({behavior: "auto", block: "nearest"});
+        bindRow?.querySelector<HTMLButtonElement>(".change-bind")?.click();
     }
 
     function setDescription() {
