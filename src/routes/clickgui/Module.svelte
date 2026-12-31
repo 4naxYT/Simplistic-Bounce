@@ -5,7 +5,7 @@
         setModuleSettings,
         setModuleEnabled,
     } from "../../integration/rest";
-    import type {ConfigurableSetting, InputBind} from "../../integration/types";
+    import type {BindModifier, ConfigurableSetting, InputBind} from "../../integration/types";
     import GenericSetting from "./setting/common/GenericSetting.svelte";
     import {description as descriptionStore, highlightModuleName} from "./clickgui_store";
     import {setItem} from "../../integration/persistent_storage";
@@ -81,15 +81,13 @@
         const bind = bindValue ?? keyBind;
         if (!bind || bind.boundKey === UNKNOWN_KEY) return " ";
 
-        const modifiers = (bind.modifiers ?? []).map(modifier => {
-            switch (modifier) {
-                case "Control": return "CTRL";
-                case "Shift": return "SHIFT";
-                case "Alt": return "ALT";
-                case "Super": return "WIN";
-                default: return modifier.toUpperCase();
-            }
-        });
+        const modifierLabels: Record<BindModifier, string> = {
+            Control: "CTRL",
+            Shift: "SHIFT",
+            Alt: "ALT",
+            Super: "WIN"
+        };
+        const modifiers = (bind.modifiers ?? []).map(modifier => modifierLabels[modifier]);
 
         const key = bind.boundKey.split(".").pop()?.replaceAll("_", " ").toUpperCase();
         if (key) modifiers.push(key);
