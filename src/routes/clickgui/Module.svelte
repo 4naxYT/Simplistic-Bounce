@@ -1,62 +1,113 @@
 <script lang="ts">
-    import {onMount} from "svelte";
+    import {onDestroy, onMount, tick} from "svelte";
     import {
         getModuleSettings,
         setModuleSettings,
         setModuleEnabled,
     } from "../../integration/rest";
-    import type {ConfigurableSetting} from "../../integration/types";
+    import type {ConfigurableSetting, InputBind} from "../../integration/types";
     import GenericSetting from "./setting/common/GenericSetting.svelte";
-    import {slide} from "svelte/transition";
     import {description as descriptionStore, highlightModuleName} from "./clickgui_store";
     import {setItem} from "../../integration/persistent_storage";
     import {convertToSpacedString, spaceSeperatedNames} from "../../theme/theme_config";
     import {scaleFactor} from "./clickgui_store";
+    import {UNKNOWN_KEY} from "../../util/utils";
 
     export let name: string;
     export let enabled: boolean;
     export let description: string;
     export let aliases: string[];
+    export let keyBind: InputBind;
 
     let moduleNameElement: HTMLElement;
     let configurable: ConfigurableSetting;
+    let bindValue: InputBind | undefined;
     const path = `clickgui.${name}`;
     let expanded = false;
-    let hasSettings = false;
+    let settingsLoaded = false;
+    let settingsLoading = false;
 
     onMount(async () => {
-        await fetchModuleSettings();
         expanded = localStorage.getItem(path) === "true";
+        if (expanded) {
+            await loadModuleSettings();
+        }
     });
 
-    highlightModuleName.subscribe((m) => {
-        if (name !== m) {
-            return;
-        }
+    const unsubscribeHighlight = highlightModuleName.subscribe((m) => {
+        if (name !== m) return;
 
         setTimeout(() => {
-            if (!moduleNameElement) {
-                return;
-            }
-            moduleNameElement.scrollIntoView({
-                behavior: "smooth",
-                block: "center",
-            });
+            if (!moduleNameElement) return;
+            moduleNameElement.scrollIntoView({behavior: "auto", block: "center"});
         }, 150);
     });
 
-    async function fetchModuleSettings() {
-        configurable = await getModuleSettings(name);
-        hasSettings = configurable.value.filter(v => v.name !== "Bind" && v.name !== "Hidden").length > 0;
+    onDestroy(unsubscribeHighlight);
+
+    async function loadModuleSettings() {
+        if (settingsLoaded || settingsLoading) return;
+
+        settingsLoading = true;
+        try {
+            configurable = await getModuleSettings(name);
+
+            const bindSetting = configurable.value.find(setting => setting.valueType === "BIND");
+            if (bindSetting) {
+                bindValue = bindSetting.value as InputBind;
+            } else {
+                bindValue = keyBind;
+            }
+
+            settingsLoaded = true;
+        } finally {
+            settingsLoading = false;
+        }
     }
 
     async function updateModuleSettings() {
+        if (!configurable) return;
+
         await setModuleSettings(name, configurable);
-        await fetchModuleSettings();
+        settingsLoaded = false;
+        await loadModuleSettings();
     }
 
     async function toggleModule() {
         await setModuleEnabled(name, !enabled);
+    }
+
+    function formatBind() {
+        const bind = bindValue ?? keyBind;
+        if (!bind || bind.boundKey === UNKNOWN_KEY) return "—";
+
+        const modifiers = (bind.modifiers ?? []).map(modifier => {
+            switch (modifier) {
+                case "Control": return "CTRL";
+                case "Shift": return "SHIFT";
+                case "Alt": return "ALT";
+                case "Super": return "WIN";
+                default: return modifier.toUpperCase();
+            }
+        });
+
+        const key = bind.boundKey.split(".").pop()?.replaceAll("_", " ").toUpperCase();
+        if (key) modifiers.push(key);
+        return modifiers.join("+") || "—";
+    }
+
+    async function focusBindSetting(e: MouseEvent) {
+        e.stopPropagation();
+        expanded = true;
+        await setItem(path, "true");
+
+        if (!settingsLoaded) {
+            await loadModuleSettings();
+        }
+
+        await tick();
+        const bindRow = moduleNameElement?.parentElement?.querySelector<HTMLElement>('[data-setting-name="Bind"]');
+        bindRow?.scrollIntoView({behavior: "auto", block: "nearest"});
     }
 
     function setDescription() {
@@ -67,73 +118,72 @@
 
         let moduleDescription = description;
         if (aliases.length > 0) {
-            moduleDescription += ` (aka ${aliases.map(name => $spaceSeperatedNames ? convertToSpacedString(name) : name).join(", ")})`;
+            moduleDescription += ` (aka ${aliases.map(alias => $spaceSeperatedNames ? convertToSpacedString(alias) : alias).join(", ")})`;
         }
 
-        // If element is less than 300px from the right, display description on the left
         if (window.innerWidth - boundingRect.right > 300) {
             const x = boundingRect.right * (2 / $scaleFactor);
-            descriptionStore.set({
-                x,
-                y,
-                anchor: "right",
-                description: moduleDescription
-            });
+            descriptionStore.set({x, y, anchor: "right", description: moduleDescription});
         } else {
             const x = boundingRect.left * (2 / $scaleFactor);
-
-            descriptionStore.set({
-                x,
-                y,
-                anchor: "left",
-                description: moduleDescription
-            });
+            descriptionStore.set({x, y, anchor: "left", description: moduleDescription});
         }
     }
 
     async function toggleExpanded(e: MouseEvent) {
         e.stopPropagation();
-
         expanded = !expanded;
         await setItem(path, expanded.toString());
+
+        if (expanded && !settingsLoaded) {
+            await loadModuleSettings();
+        }
     }
 </script>
 
 <!-- svelte-ignore a11y-no-static-element-interactions -->
-<div
-        class="module"
-        class:expanded
->
+<div class="module" class:expanded>
     <!-- svelte-ignore a11y-click-events-have-key-events -->
     <div
-            class="name"
-            on:contextmenu|preventDefault={toggleExpanded}
-            on:click={toggleModule}
-            on:mouseenter={setDescription}
-            on:mouseleave={() => descriptionStore.set(null)}
-            bind:this={moduleNameElement}
-            class:enabled
-            class:highlight={name === $highlightModuleName}
+        class="name"
+        on:contextmenu|preventDefault={toggleExpanded}
+        on:click={toggleModule}
+        on:mouseenter={setDescription}
+        on:mouseleave={() => descriptionStore.set(null)}
+        bind:this={moduleNameElement}
+        class:enabled
+        class:highlight={name === $highlightModuleName}
     >
-        {$spaceSeperatedNames ? convertToSpacedString(name) : name}
-
-        {#if hasSettings}
+        <span class="module-label">{$spaceSeperatedNames ? convertToSpacedString(name) : name}</span>
+        <span class="module-actions">
             <button
-                    class="expand-arrow"
-                    aria-label="Expand settings"
-                    aria-expanded={expanded}
-                    on:click={toggleExpanded}
-            >
-                <span class="expand-arrow-icon"></span>
-            </button>
-        {/if}
+                class="bind-key"
+                type="button"
+                title="Click to change keybind"
+                on:click={focusBindSetting}
+            >[{formatBind()}]</button>
+            <button
+                class="expand-arrow"
+                type="button"
+                aria-label="Open module settings"
+                aria-expanded={expanded}
+                title="Settings"
+                on:click={toggleExpanded}
+            >⋮</button>
+        </span>
     </div>
 
-    {#if expanded && configurable}
-        <div class="settings" in:slide|global={{ duration: 150 }} out:slide|global={{ duration: 120 }}>
-            {#each configurable.value as setting (setting.name)}
-                <GenericSetting {path} bind:setting on:change={updateModuleSettings}/>
-            {/each}
+    {#if expanded}
+        <div class="settings">
+            {#if settingsLoading}
+                <div class="no-settings">Loading settings…</div>
+            {:else if configurable && configurable.value.length > 0}
+                {#each configurable.value as setting (setting.name)}
+                    <GenericSetting {path} bind:setting on:change={updateModuleSettings}/>
+                {/each}
+            {:else}
+                <div class="no-settings">No settings available. Please read the tooltip instead.</div>
+            {/if}
         </div>
     {/if}
 </div>
@@ -144,24 +194,23 @@
 
     .name {
       cursor: pointer;
-      transition: ease background-color 0.12s,
-      ease color 0.12s;
-
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
       color: var(--clickgui-text-dimmed-color);
-      text-align: center;
       font-size: 12px;
       font-weight: 500;
       position: relative;
-      padding: 10px;
+      padding: 7px 8px;
+      text-align: left;
 
       &.highlight::before {
         content: "";
         position: absolute;
-        top: 0;
-        left: 0;
-        width: calc(100% - 4px);
-        height: calc(100% - 4px);
-        border: solid 2px var(--clickgui-module-highlight-color);
+        inset: 0;
+        border: solid 1px var(--clickgui-module-highlight-color);
+        pointer-events: none;
       }
 
       &:hover {
@@ -169,45 +218,59 @@
         color: var(--clickgui-text-color);
       }
 
-      &.enabled {
-        color: var(--clickgui-module-enabled-color);
-      }
+      &.enabled { color: var(--clickgui-module-enabled-color); }
     }
 
-    .settings {
-      background-color: var(--clickgui-module-settings-background-color);
-      border-left: solid 4px var(--clickgui-module-settings-border-color);
-      padding: 0 11px 0 7px;
+    .module-label {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    .module-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-left: auto;
+      flex: 0 0 auto;
+    }
+
+    .bind-key {
+      min-width: 20px;
+      padding: 1px 4px;
+      border: 1px solid var(--clickgui-input-border-color);
+      border-radius: 2px;
+      background: var(--clickgui-input-background-color);
+      color: var(--clickgui-text-dimmed-color);
+      font: 500 9px/13px "Inter", sans-serif;
+      cursor: pointer;
     }
 
     .expand-arrow {
       all: unset;
-      position: absolute;
-      top: 0;
-      right: 0;
-      width: 40px;
-      height: 100%;
+      width: 15px;
+      height: 17px;
       display: flex;
       align-items: center;
       justify-content: center;
+      color: var(--clickgui-text-dimmed-color);
+      font-size: 16px;
+      line-height: 12px;
       cursor: pointer;
     }
 
-    .expand-arrow-icon {
-      width: 11px;
-      height: 11px;
-      display: block;
-      background-image: url("/img/clickgui/icon-settings-expand.svg");
-      background-position: center;
-      background-repeat: no-repeat;
-      opacity: 0.5;
-      transform: rotate(-90deg);
-      transition: ease opacity 0.15s, cubic-bezier(0.23, 1, 0.32, 1) transform 0.2s;
+    .no-settings {
+      padding: 7px 2px;
+      color: var(--clickgui-text-dimmed-color);
+      font-size: 10px;
     }
 
-    &.expanded .expand-arrow-icon {
-      transform: rotate(0);
-      opacity: 1;
+    .settings {
+      padding: 2px 8px 5px;
+      background-color: var(--clickgui-module-settings-background-color);
+      border-left: solid 2px var(--clickgui-module-settings-border-color);
     }
   }
 </style>
