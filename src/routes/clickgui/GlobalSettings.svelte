@@ -5,8 +5,8 @@
     import GenericSetting from "./setting/common/GenericSetting.svelte";
 
     let globalSettings = $state<ConfigurableSetting | null>(null);
-    let rainbowEnabled = false;
-    let rainbowSpeed = 12;
+    let rainbowEnabled = $state(false);
+    let rainbowSpeed = $state(12);
 
     async function fetchGlobalSettings() {
         globalSettings = await getGlobalSettings();
@@ -56,12 +56,12 @@
 
 <div class="vape-global-settings">
     <label class="rainbow-toggle">
-        <input type="checkbox" bind:checked={rainbowEnabled} on:change={applyRainbowSettings}/>
+        <input type="checkbox" bind:checked={rainbowEnabled} onchange={applyRainbowSettings}/>
         <span>Rainbow accent</span>
     </label>
     <label class="rainbow-speed" class:disabled={!rainbowEnabled}>
         <span>Cycle time</span>
-        <input type="range" min="3" max="30" step="1" bind:value={rainbowSpeed} disabled={!rainbowEnabled} on:input={applyRainbowSettings}/>
+        <input type="range" min="3" max="30" step="1" bind:value={rainbowSpeed} disabled={!rainbowEnabled} oninput={applyRainbowSettings}/>
         <span>{rainbowSpeed}s</span>
     </label>
 </div>
