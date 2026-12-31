@@ -299,13 +299,15 @@
 /* Range handles: the visible triangle tip sits on the value coordinate.
    8px base with 8px height gives equal sloping sides longer than the base. */
 .clickgui .noUi-target:has(.noUi-handle-upper) .noUi-handle-lower {
-  right: -8px;
+  right: -4px;
+  transform: translate(-4px, 0);
   border-radius: 0;
   background: var(--clickgui-slider-handle-color);
   clip-path: polygon(0 0, 0 100%, 100% 50%);
 }
 .clickgui .noUi-target:has(.noUi-handle-upper) .noUi-handle-upper {
-  right: 0;
+  right: -4px;
+  transform: translate(4px, 0);
   border-radius: 0;
   background: var(--clickgui-slider-handle-color);
   clip-path: polygon(100% 0, 100% 100%, 0 50%);
@@ -452,3 +454,20 @@
   --clickgui-switch-track-active-color: color-mix(in srgb, var(--vape-rainbow-accent) 32%, #141414);
 }
 .clickgui.rainbow-mode .search { border-color: var(--clickgui-search-border-color); }
+
+
+/* A single short flash when Search locates a matching feature row. */
+@keyframes vape-located-flash {
+  0% {
+    background-color: #ffffff;
+    color: #141414;
+  }
+  100% {
+    background-color: transparent;
+    color: var(--vape-accent-active);
+  }
+}
+
+.clickgui .module .name.highlight {
+  animation: vape-located-flash 420ms ease-out 1;
+}
