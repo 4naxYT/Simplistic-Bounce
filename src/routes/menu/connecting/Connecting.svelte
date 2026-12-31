@@ -14,9 +14,19 @@
     let gameWindow: GameWindow | null = $state(null);
     let innerHeight = $state(0);
 
-    // One GUI pixel and the GUI row under the status text, which the client draws at height / 2 - 80
-    const guiPixel = $derived(gameWindow ? innerHeight / gameWindow.height * gameWindow.scaleFactor : 0);
-    const top = $derived(gameWindow ? (Math.floor(gameWindow.scaledHeight / 2) - 62) * guiPixel : 0);
+    // One GUI pixel and the GUI row under the status text, which the client draws at height / 2 - 80.
+    function getGuiPixel(windowInfo: GameWindow | null, viewportHeight: number): number {
+        if (windowInfo === null || windowInfo.height === 0) return 0;
+        return viewportHeight / windowInfo.height * windowInfo.scaleFactor;
+    }
+
+    function getConnectionTop(windowInfo: GameWindow | null, pixelSize: number): number {
+        if (windowInfo === null) return 0;
+        return (Math.floor(windowInfo.scaledHeight / 2) - 62) * pixelSize;
+    }
+
+    const guiPixel = $derived(getGuiPixel(gameWindow, innerHeight));
+    const top = $derived(getConnectionTop(gameWindow, guiPixel));
     const parts = $derived(details ? sentence(details) : []);
 
     function sentence({remoteAddress, serverAddress, proxy}: ConnectionDetails): Part[] {
