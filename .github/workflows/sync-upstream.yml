@@ -1,0 +1,29 @@
+name: Sync LiquidBounce upstream baseline
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/sync-upstream.yml]
+permissions:
+  contents: write
+jobs:
+  sync-upstream:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Simplistic-Bounce working branch
+        uses: actions/checkout@v4
+        with:
+          ref: vape-v4-lite
+          fetch-depth: 1
+      - name: Fetch upstream LiquidBounce theme
+        run: git clone --depth 1 --branch main https://github.com/CCBlueX/LiquidBounce-Theme.git /tmp/liquidbounce-upstream
+      - name: Import exact upstream source, preserving this project's README
+        run: |
+          rsync -a --delete --exclude='/.git/' --exclude='/README.md' /tmp/liquidbounce-upstream/ ./
+      - name: Commit synchronized baseline
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          if git diff --cached --quiet; then echo 'Already synchronized'; exit 0; fi
+          git commit -m 'chore: sync upstream LiquidBounce theme [sync-generated]'
+          git push origin HEAD:vape-v4-lite
