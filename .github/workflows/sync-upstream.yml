@@ -27,3 +27,5 @@ jobs:
           if git diff --cached --quiet; then echo 'Already synchronized'; exit 0; fi
           git commit -m 'chore: sync upstream LiquidBounce theme [sync-generated]'
           git push origin HEAD:vape-v4-lite
+
+# Trigger baseline synchronization workflow on the follow-up push.
