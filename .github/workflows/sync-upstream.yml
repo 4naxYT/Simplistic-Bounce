@@ -18,7 +18,7 @@ jobs:
         run: git clone --depth 1 --branch main https://github.com/CCBlueX/LiquidBounce-Theme.git /tmp/liquidbounce-upstream
       - name: Import exact upstream source, preserving this project's README
         run: |
-          rsync -a --delete --exclude='/.git/' --exclude='/README.md' /tmp/liquidbounce-upstream/ ./
+          rsync -a --delete --exclude='/.git/' --exclude='/.github/' --exclude='/README.md' /tmp/liquidbounce-upstream/ ./
       - name: Commit synchronized baseline
         run: |
           git config user.name 'github-actions[bot]'
