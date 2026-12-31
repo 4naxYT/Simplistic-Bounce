@@ -1,4 +1,5 @@
 <script lang="ts">
+    import "./vape-lite.scss";
     import type {GroupedModules, Module} from "../../integration/types";
     import Panel from "./Panel.svelte";
     import GlobalSettings from "./GlobalSettings.svelte";
