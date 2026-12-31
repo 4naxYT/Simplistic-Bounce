@@ -25,7 +25,7 @@ npm run check
 npm run build
 ```
 
-The production build is generated in `dist/`. To use the theme, copy the build output into LiquidBounce's themes directory and select it with the client's theme command.
+The production build is generated in `dist/`. GitHub Actions runs the Svelte/TypeScript check and production build on branch pushes. To use the theme, copy the build output into LiquidBounce's themes directory and select it with the client's theme command.
 
 ## Upstream baseline
 
