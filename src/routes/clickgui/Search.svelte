@@ -40,6 +40,11 @@
         $highlightModuleName = null;
     }
 
+    function locateModule(name: string) {
+        reset();
+        $highlightModuleName = name;
+    }
+
     const layer = escapeLayer(reset);
     $: layer.setOpen(!!query);
 
@@ -193,7 +198,7 @@
                             class="result"
                             class:enabled
                             on:click={() => toggleModule(name, !enabled)}
-                            on:contextmenu|preventDefault={() => $highlightModuleName = name}
+                            on:contextmenu|preventDefault={() => locateModule(name)}
                             class:selected={selectedIndex === index}
                             bind:this={resultElements[index]}
                     >
